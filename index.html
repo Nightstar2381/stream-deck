@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stream Deck Web App - Arctic Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap');
+        
+        body {
+            font-family: 'Kanit', sans-serif;
+            /* Icy Background */
+            background: linear-gradient(to bottom, #001A33, #004d7a);
+            background-image: 
+                radial-gradient(circle at top right, #003366, transparent), 
+                radial-gradient(circle at bottom left, #00598a, #001A33);
+            color: white;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        /* Snowflakes Animation */
+        .snowflake {
+            position: fixed;
+            top: -10%;
+            color: rgba(255, 255, 255, 0.8);
+            user-select: none;
+            z-index: 0;
+            pointer-events: none;
+            animation: fall linear infinite;
+            text-shadow: 0 0 5px rgba(255,255,255,0.5);
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) translateX(20px) rotate(360deg); opacity: 0; }
+        }
+
+        /* Icy Hardware Casing */
+        .deck-body {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 
+                0 20px 50px rgba(0, 30, 60, 0.6),
+                inset 0 1px 1px rgba(255, 255, 255, 0.6),
+                inset 0 -2px 10px rgba(0, 0, 0, 0.2);
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Ice Block Keys */
+        .deck-key {
+            background: linear-gradient(180deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.05) 100%);
+            box-shadow: 
+                inset 0 1px 2px rgba(255,255,255,0.6),
+                0 4px 6px rgba(0, 20, 40, 0.4),
+                0 1px 3px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255,255,255,0.25);
+            transition: all 0.1s ease;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(5px);
+        }
+
+        /* Screen inside the key */
+        .key-screen {
+            background: radial-gradient(circle at center, rgba(10, 30, 60, 0.6) 0%, rgba(0, 10, 25, 0.8) 100%);
+            border-radius: 12px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        .deck-key:active {
+            transform: translateY(4px) scale(0.96);
+            box-shadow: 
+                inset 0 1px 1px rgba(255,255,255,0.2),
+                0 0 0 rgba(0,0,0,0.4),
+                0 0 0 rgba(0,0,0,0.5);
+        }
+
+        .deck-key:hover .key-screen {
+            background: radial-gradient(circle at center, rgba(20, 50, 90, 0.7) 0%, rgba(5, 15, 35, 0.9) 100%);
+        }
+
+        /* Glass reflection effect */
+        .deck-key::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0) 100%);
+            border-radius: 16px 16px 0 0;
+            pointer-events: none;
+        }
+
+        /* Detail Screen Styles */
+        .detail-screen-bg {
+            background: radial-gradient(circle at top, rgba(20, 50, 90, 0.95) 0%, rgba(5, 15, 30, 0.98) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .fade-in { animation: fadeIn 0.3s ease-out forwards; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.5); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- Polar Bear Decoration -->
+    <div class="relative w-full max-w-4xl">
+        <div class="absolute -top-14 left-8 text-6xl z-20 drop-shadow-[0_10px_10px_rgba(0,0,0,0.4)] hover:-translate-y-2 transition duration-300 cursor-pointer" style="transform: scaleX(-1);" title="พี่หมีขั้วโลก">🐻‍❄️</div>
+        <div class="absolute -top-8 right-12 text-4xl z-20 drop-shadow-md opacity-80">🧊</div>
+    </div>
+
+    <!-- Main Device -->
+    <div class="deck-body p-6 md:p-8 rounded-[2rem] md:rounded-[3rem] w-full max-w-4xl mt-6">
+        
+        <!-- Screen Panel -->
+        <div class="bg-blue-950/40 p-4 md:p-6 rounded-2xl md:rounded-3xl border border-white/10 shadow-[inset_0_0_20px_rgba(0,0,0,0.6)] relative min-h-[250px] flex flex-col">
+            
+            <!-- VIEW: GRID -->
+            <div id="view-grid" class="w-full h-full flex flex-col justify-center">
+                <!-- Dynamic Grid based on item count -->
+                <div id="deck-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5 flex-grow content-center">
+                    <!-- Keys will be generated by JS -->
+                </div>
+                
+                <!-- Pagination Dots -->
+                <div class="flex justify-center items-center gap-2 mt-6">
+                    <button onclick="switchSection(0)" id="dot-0" class="w-2 h-2 rounded-full bg-cyan-400 transition-all duration-300 shadow-[0_0_8px_rgba(34,211,238,0.8)]"></button>
+                    <button onclick="switchSection(1)" id="dot-1" class="w-2 h-2 rounded-full bg-white/30 hover:bg-white/50 transition-all duration-300"></button>
+                </div>
+            </div>
+
+            <!-- VIEW: TIME DETAIL -->
+            <div id="view-time" class="hidden absolute inset-0 rounded-2xl md:rounded-3xl detail-screen-bg p-6 flex-col z-20">
+                <div class="flex justify-between items-center mb-4">
+                    <button onclick="hideDetail()" class="text-gray-300 hover:text-white px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 transition backdrop-blur-sm"><i class="fa-solid fa-chevron-left mr-2"></i>กลับ</button>
+                    <span class="text-cyan-300 text-sm font-medium tracking-widest uppercase">Clock</span>
+                </div>
+                <div class="flex-grow flex flex-col items-center justify-center">
+                    <div id="detail-time" class="text-6xl md:text-8xl font-bold text-white tracking-wider filter drop-shadow-[0_0_20px_rgba(255,255,255,0.4)] mb-2">00:00:00</div>
+                    <div id="detail-date" class="text-xl md:text-2xl text-cyan-200 font-light drop-shadow-md">-- --- ----</div>
+                </div>
+            </div>
+
+            <!-- VIEW: WEATHER DETAIL -->
+            <div id="view-weather" class="hidden absolute inset-0 rounded-2xl md:rounded-3xl detail-screen-bg p-6 flex-col z-20">
+                <div class="flex justify-between items-center mb-2">
+                    <button onclick="hideDetail()" class="text-gray-300 hover:text-white px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 transition backdrop-blur-sm"><i class="fa-solid fa-chevron-left mr-2"></i>กลับ</button>
+                    <div class="flex items-center gap-3">
+                        <span id="detail-weather-city" class="text-white text-sm font-medium drop-shadow-md">กรุงเทพฯ</span>
+                        <button onclick="toggleCitySettings()" class="text-gray-300 hover:text-white transition"><i class="fa-solid fa-gear"></i></button>
+                    </div>
+                </div>
+                
+                <!-- Weather Main Content -->
+                <div id="weather-content" class="flex-grow flex flex-col justify-center">
+                    <div class="flex items-center justify-center gap-6 mb-6">
+                        <i id="detail-weather-icon" class="fa-solid fa-spinner fa-spin text-6xl text-cyan-300 drop-shadow-[0_0_15px_rgba(34,211,238,0.5)]"></i>
+                        <div class="flex flex-col">
+                            <span id="detail-weather-temp" class="text-5xl font-bold text-white drop-shadow-lg">--°</span>
+                            <span id="detail-weather-desc" class="text-cyan-100 text-lg">กำลังโหลด...</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Stats -->
+                    <div class="grid grid-cols-2 gap-4 mb-6 px-4 md:px-12">
+                        <div class="bg-white/10 backdrop-blur-md rounded-xl p-3 flex items-center justify-between border border-white/20 shadow-inner">
+                            <span class="text-cyan-100 text-sm"><i class="fa-solid fa-wind mr-2"></i>ลม</span>
+                            <span id="detail-weather-wind" class="text-white font-medium">-- km/h</span>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-md rounded-xl p-3 flex items-center justify-between border border-white/20 shadow-inner">
+                            <span class="text-cyan-100 text-sm"><i class="fa-solid fa-droplet mr-2"></i>ความชื้น</span>
+                            <span id="detail-weather-humid" class="text-white font-medium">-- %</span>
+                        </div>
+                    </div>
+
+                    <!-- Chart Mockup (5 Days) -->
+                    <div class="px-4 md:px-12">
+                        <p class="text-xs text-cyan-200 mb-2">แนวโน้มอุณหภูมิสูงสุด 5 วัน</p>
+                        <div id="weather-chart" class="flex justify-between items-end h-16 gap-2">
+                            <!-- Bars generated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- City Settings Overlay -->
+                <div id="weather-settings" class="hidden absolute inset-0 bg-blue-900/90 backdrop-blur-xl rounded-2xl md:rounded-3xl p-6 flex flex-col justify-center items-center z-30">
+                    <h3 class="text-white text-xl mb-4 font-medium">เลือกสถานที่</h3>
+                    <select id="city-select" class="w-full max-w-xs bg-black/50 border border-white/20 rounded-lg p-3 text-white outline-none focus:border-cyan-400 mb-6 text-lg backdrop-blur-md">
+                        <option value="bangkok">กรุงเทพมหานคร (Bangkok)</option>
+                        <option value="chiangmai">เชียงใหม่ (Chiang Mai)</option>
+                        <option value="phuket">ภูเก็ต (Phuket)</option>
+                        <option value="khonkaen">ขอนแก่น (Khon Kaen)</option>
+                        <option value="tokyo">โตเกียว (Tokyo)</option>
+                        <option value="london">ลอนดอน (London)</option>
+                        <option value="newyork">นิวยอร์ก (New York)</option>
+                    </select>
+                    <div class="flex gap-3">
+                        <button onclick="toggleCitySettings()" class="px-5 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white transition">ยกเลิก</button>
+                        <button onclick="saveCity()" class="px-5 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white shadow-[0_0_15px_rgba(8,145,178,0.6)] transition">บันทึก</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        
+        <!-- Bottom branding -->
+        <div class="mt-4 flex justify-between items-center px-4 opacity-50">
+            <div class="w-16 h-1 bg-white/20 rounded-full"></div>
+            <div class="text-white text-[10px] font-bold tracking-widest">ARCTIC EDITION</div>
+            <div class="w-16 h-1 bg-white/20 rounded-full"></div>
+        </div>
+    </div>
+
+    <!-- Edit Modal (For Shortcuts) -->
+    <div id="edit-modal" class="fixed inset-0 bg-black/60 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900/90 border border-white/20 rounded-2xl p-6 w-full max-w-md shadow-[0_0_30px_rgba(0,0,0,0.8)]">
+            <h2 class="text-xl font-bold mb-4 text-white">ตั้งค่าช็อตคัต</h2>
+            <form id="edit-form" class="space-y-4">
+                <input type="hidden" id="edit-index">
+                
+                <div>
+                    <label class="block text-sm text-cyan-200 mb-1">ประเภทปุ่ม</label>
+                    <select id="edit-type" class="w-full bg-black/50 border border-white/20 rounded-lg p-2 text-white outline-none focus:border-cyan-500">
+                        <option value="link">เปิดเว็บ / โปรแกรม</option>
+                        <option value="widget_time">วิดเจ็ต นาฬิกา</option>
+                        <option value="widget_weather">วิดเจ็ต สภาพอากาศ</option>
+                        <option value="widget_sys_cpu">วิดเจ็ต CPU (จำลอง)</option>
+                        <option value="widget_sys_ram">วิดเจ็ต RAM (จำลอง)</option>
+                    </select>
+                </div>
+
+                <div id="field-label">
+                    <label class="block text-sm text-cyan-200 mb-1">ชื่อปุ่ม</label>
+                    <input type="text" id="edit-label" class="w-full bg-black/50 border border-white/20 rounded-lg p-2 text-white outline-none focus:border-cyan-500" placeholder="เช่น YouTube, Discord">
+                </div>
+
+                <div id="field-url">
+                    <label class="block text-sm text-cyan-200 mb-1">URL หรือ คำสั่งเปิดโปรแกรม</label>
+                    <input type="text" id="edit-url" class="w-full bg-black/50 border border-white/20 rounded-lg p-2 text-white outline-none focus:border-cyan-500" placeholder="https://... หรือ spotify://">
+                    <p class="text-xs text-gray-400 mt-1">* ใช้ Custom scheme เช่น discord:// เพื่อเปิดโปรแกรมในเครื่อง</p>
+                </div>
+
+                <div id="field-icon">
+                    <label class="block text-sm text-cyan-200 mb-1">ไอคอน (FontAwesome Class)</label>
+                    <input type="text" id="edit-icon" class="w-full bg-black/50 border border-white/20 rounded-lg p-2 text-white outline-none focus:border-cyan-500" placeholder="fa-brands fa-youtube">
+                </div>
+
+                <div id="field-color">
+                    <label class="block text-sm text-cyan-200 mb-1">สีไอคอน</label>
+                    <input type="color" id="edit-color" class="w-full h-10 bg-black/50 border border-white/20 rounded-lg p-1 cursor-pointer">
+                </div>
+
+                <div class="flex justify-end gap-3 mt-6">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition">ยกเลิก</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white transition shadow-lg">บันทึก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Script Section -->
+    <script>
+        // --- 0. Snow Effect Generator ---
+        function createSnowflakes() {
+            const body = document.querySelector('body');
+            const snowIcons = ['❄', '❅', '❆'];
+            for(let i = 0; i < 35; i++) {
+                let snow = document.createElement('div');
+                snow.className = 'snowflake';
+                snow.innerHTML = snowIcons[Math.floor(Math.random() * snowIcons.length)];
+                snow.style.left = Math.random() * 100 + 'vw';
+                snow.style.animationDuration = Math.random() * 3 + 4 + 's'; // 4-7s fall time
+                snow.style.animationDelay = Math.random() * 5 + 's';
+                snow.style.opacity = Math.random() * 0.6 + 0.2;
+                snow.style.fontSize = Math.random() * 15 + 10 + 'px';
+                body.appendChild(snow);
+            }
+        }
+        createSnowflakes();
+
+        // --- 1. State & Configurations (No empty rows) ---
+        const defaultData = [
+            [ // Index 0: Shortcuts (8 Items - fits 2 rows of 4)
+                { type: 'link', label: 'YouTube', icon: 'fa-brands fa-youtube', url: 'https://youtube.com', color: '#ff0000' },
+                { type: 'link', label: 'Spotify', icon: 'fa-brands fa-spotify', url: 'spotify://', color: '#1db954' },
+                { type: 'link', label: 'Discord', icon: 'fa-brands fa-discord', url: 'discord://', color: '#5865F2' },
+                { type: 'link', label: 'VS Code', icon: 'fa-solid fa-code', url: 'vscode://', color: '#3b82f6' },
+                { type: 'link', label: 'Netflix', icon: 'fa-solid fa-n', url: 'https://netflix.com', color: '#E50914' },
+                { type: 'link', label: 'Facebook', icon: 'fa-brands fa-facebook', url: 'https://facebook.com', color: '#1877F2' },
+                { type: 'link', label: 'Twitch', icon: 'fa-brands fa-twitch', url: 'https://twitch.tv', color: '#9146FF' },
+                { type: 'link', label: 'Steam', icon: 'fa-brands fa-steam', url: 'steam://', color: '#ffffff' }
+            ],
+            [ // Index 1: Widgets (4 Items - fits 1 row of 4)
+                { type: 'widget_time', label: 'เวลา', icon: '', url: '', color: '#ffffff' },
+                { type: 'widget_weather', label: 'สภาพอากาศ', icon: '', url: '', color: '#ffffff' },
+                { type: 'widget_sys_cpu', label: 'CPU', icon: '', url: '', color: '#ffffff' },
+                { type: 'widget_sys_ram', label: 'RAM', icon: '', url: '', color: '#ffffff' }
+            ]
+        ];
+
+        const cityCoordinates = {
+            'bangkok': { lat: 13.754, lon: 100.5014, name: 'กรุงเทพฯ' },
+            'chiangmai': { lat: 18.7883, lon: 98.9853, name: 'เชียงใหม่' },
+            'phuket': { lat: 7.8804, lon: 98.3923, name: 'ภูเก็ต' },
+            'khonkaen': { lat: 16.4322, lon: 102.8236, name: 'ขอนแก่น' },
+            'tokyo': { lat: 35.6895, lon: 139.6917, name: 'โตเกียว' },
+            'london': { lat: 51.5085, lon: -0.1257, name: 'ลอนดอน' },
+            'newyork': { lat: 40.7128, lon: -74.0060, name: 'นิวยอร์ก' }
+        };
+
+        // Loading saved data (Force reset to default layout by using new storage key)
+        let savedSections = JSON.parse(localStorage.getItem('streamdeck_v3_arctic'));
+        let sections = savedSections || defaultData;
+        let currentSectionIndex = 0;
+        
+        let settings = JSON.parse(localStorage.getItem('streamdeck_settings_v3')) || { city: 'bangkok' };
+
+        // --- 2. Navigation & UI Core ---
+        function switchSection(index) {
+            currentSectionIndex = index;
+            document.getElementById('dot-0').className = index === 0 ? 'w-2 h-2 rounded-full bg-cyan-400 transition-all duration-300 transform scale-125 shadow-[0_0_8px_rgba(34,211,238,0.8)]' : 'w-2 h-2 rounded-full bg-white/30 hover:bg-white/50 transition-all duration-300';
+            document.getElementById('dot-1').className = index === 1 ? 'w-2 h-2 rounded-full bg-cyan-400 transition-all duration-300 transform scale-125 shadow-[0_0_8px_rgba(34,211,238,0.8)]' : 'w-2 h-2 rounded-full bg-white/30 hover:bg-white/50 transition-all duration-300';
+            renderDeck();
+        }
+
+        function showDetail(viewId) {
+            document.getElementById('view-grid').classList.add('hidden');
+            document.getElementById('view-time').classList.add('hidden');
+            document.getElementById('view-weather').classList.add('hidden');
+            
+            const view = document.getElementById(viewId);
+            view.classList.remove('hidden');
+            view.classList.add('fade-in');
+        }
+
+        function hideDetail() {
+            document.getElementById('view-time').classList.add('hidden');
+            document.getElementById('view-weather').classList.add('hidden');
+            const grid = document.getElementById('view-grid');
+            grid.classList.remove('hidden');
+            grid.classList.add('fade-in');
+        }
+
+        // --- 3. Grid Rendering ---
+        const deckGrid = document.getElementById('deck-grid');
+
+        function renderDeck() {
+            deckGrid.innerHTML = '';
+            const currentKeys = sections[currentSectionIndex];
+
+            currentKeys.forEach((key, index) => {
+                const button = document.createElement('button');
+                button.className = 'deck-key aspect-square rounded-2xl flex flex-col items-center justify-center p-1 cursor-pointer w-full';
+                button.oncontextmenu = (e) => { e.preventDefault(); openEditModal(index); };
+                
+                let pressTimer;
+                button.addEventListener('touchstart', (e) => { 
+                    pressTimer = setTimeout(() => { e.preventDefault(); openEditModal(index); }, 800); 
+                });
+                button.addEventListener('touchend', () => clearTimeout(pressTimer));
+                button.addEventListener('touchmove', () => clearTimeout(pressTimer));
+
+                const screen = document.createElement('div');
+                screen.className = 'key-screen w-full h-full flex flex-col items-center justify-center p-2 text-center relative pointer-events-none';
+
+                if (key.type === 'link') {
+                    screen.innerHTML = `
+                        <i class="${key.icon} text-3xl md:text-4xl mb-2 filter drop-shadow-[0_0_8px_rgba(255,255,255,0.4)]" style="color: ${key.color}"></i>
+                        <span class="text-[10px] md:text-xs font-medium leading-tight truncate w-full" style="color: ${key.color}">${key.label}</span>
+                    `;
+                    button.onclick = () => executeAction(key);
+                } else if (key.type === 'widget_time') {
+                    screen.innerHTML = `
+                        <div class="flex flex-col items-center justify-center h-full w-full">
+                            <span id="widget-time-sm" class="text-lg md:text-xl font-bold tracking-wider text-white">--:--</span>
+                            <span class="text-[9px] md:text-[10px] text-cyan-200 mt-1 uppercase">TIME</span>
+                        </div>
+                    `;
+                    button.onclick = () => showDetail('view-time');
+                } else if (key.type === 'widget_weather') {
+                    screen.innerHTML = `
+                        <div class="flex flex-col items-center justify-center h-full w-full">
+                            <i id="widget-weather-icon-sm" class="fa-solid fa-cloud text-xl md:text-2xl mb-1 text-white"></i>
+                            <span id="widget-temp-sm" class="text-sm md:text-base font-bold text-white">--°</span>
+                            <span id="widget-city-sm" class="text-[8px] md:text-[9px] text-cyan-200 truncate w-full px-1">${cityCoordinates[settings.city].name}</span>
+                        </div>
+                    `;
+                    button.onclick = () => showDetail('view-weather');
+                } else if (key.type === 'widget_sys_cpu') {
+                    screen.innerHTML = `
+                        <div class="flex flex-col items-center justify-center h-full w-full">
+                            <i class="fa-solid fa-microchip text-xl md:text-2xl mb-1 text-cyan-400 drop-shadow-[0_0_5px_rgba(34,211,238,0.5)]"></i>
+                            <span class="text-sm md:text-base font-bold text-white cpu-text">--%</span>
+                            <span class="text-[8px] md:text-[9px] text-cyan-200">CPU</span>
+                        </div>
+                    `;
+                } else if (key.type === 'widget_sys_ram') {
+                    screen.innerHTML = `
+                        <div class="flex flex-col items-center justify-center h-full w-full">
+                            <i class="fa-solid fa-memory text-xl md:text-2xl mb-1 text-blue-300 drop-shadow-[0_0_5px_rgba(147,197,253,0.5)]"></i>
+                            <span class="text-sm md:text-base font-bold text-white ram-text">--GB</span>
+                            <span class="text-[8px] md:text-[9px] text-cyan-200">RAM</span>
+                        </div>
+                    `;
+                }
+
+                button.appendChild(screen);
+                deckGrid.appendChild(button);
+            });
+
+            // Re-trigger widget updates
+            updateClock();
+            fetchWeather();
+        }
+
+        function executeAction(key) {
+            if (!key.url) return;
+            if (key.url.startsWith('http://') || key.url.startsWith('https://')) {
+                window.open(key.url, '_blank');
+            } else {
+                window.location.href = key.url;
+            }
+        }
+
+        // --- 4. Logic: Time Widget & Detail ---
+        function updateClock() {
+            const now = new Date();
+            const timeStrSm = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+            const timeStrLg = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const dateStr = now.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+            const wTimeSm = document.getElementById('widget-time-sm');
+            if (wTimeSm) wTimeSm.innerText = timeStrSm;
+
+            document.getElementById('detail-time').innerText = timeStrLg;
+            document.getElementById('detail-date').innerText = dateStr;
+        }
+        setInterval(updateClock, 1000);
+
+        // --- 5. Logic: Weather Widget & Detail ---
+        function getWeatherIcon(code) {
+            if (code >= 1 && code <= 3) return { c: 'fa-solid fa-cloud text-gray-200', d: 'มีเมฆบางส่วน' };
+            if (code >= 45 && code <= 48) return { c: 'fa-solid fa-smog text-gray-300', d: 'มีหมอก' };
+            if (code >= 51 && code <= 67) return { c: 'fa-solid fa-cloud-rain text-cyan-300', d: 'ฝนตกปรอยๆ' };
+            if (code >= 71 && code <= 77) return { c: 'fa-solid fa-snowflake text-white', d: 'หิมะตก' };
+            if (code >= 80 && code <= 82) return { c: 'fa-solid fa-cloud-showers-heavy text-blue-400', d: 'ฝนตกหนัก' };
+            if (code >= 95) return { c: 'fa-solid fa-cloud-bolt text-cyan-400', d: 'ฝนฟ้าคะนอง' };
+            return { c: 'fa-solid fa-sun text-yellow-300', d: 'ท้องฟ้าแจ่มใส' };
+        }
+
+        async function fetchWeather() {
+            const city = cityCoordinates[settings.city];
+            document.getElementById('detail-weather-city').innerText = city.name;
+            const citySm = document.getElementById('widget-city-sm');
+            if(citySm) citySm.innerText = city.name;
+
+            try {
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max&timezone=auto`;
+                const res = await fetch(url);
+                const data = await res.json();
+                
+                const temp = Math.round(data.current.temperature_2m);
+                const humid = data.current.relative_humidity_2m;
+                const wind = data.current.wind_speed_10m;
+                const wInfo = getWeatherIcon(data.current.weather_code);
+
+                const wTempSm = document.getElementById('widget-temp-sm');
+                const wIconSm = document.getElementById('widget-weather-icon-sm');
+                if (wTempSm) wTempSm.innerText = `${temp}°`;
+                if (wIconSm) wIconSm.className = wInfo.c + ' text-xl md:text-2xl mb-1';
+
+                document.getElementById('detail-weather-temp').innerText = `${temp}°C`;
+                document.getElementById('detail-weather-desc').innerText = wInfo.d;
+                document.getElementById('detail-weather-icon').className = wInfo.c + ' text-6xl drop-shadow-[0_0_15px_rgba(255,255,255,0.4)]';
+                document.getElementById('detail-weather-wind').innerText = `${wind} km/h`;
+                document.getElementById('detail-weather-humid').innerText = `${humid} %`;
+
+                const chartBox = document.getElementById('weather-chart');
+                chartBox.innerHTML = '';
+                const maxTemps = data.daily.temperature_2m_max.slice(0, 5);
+                const highest = Math.max(...maxTemps);
+                const days = ['วันนี้', 'พรุ่งนี้', 'มะรืน', 'ว.ถัดไป', 'ว.ถัดไป'];
+                
+                maxTemps.forEach((t, i) => {
+                    const heightPct = Math.max(30, (t / highest) * 100);
+                    chartBox.innerHTML += `
+                        <div class="flex flex-col items-center gap-1 w-full">
+                            <span class="text-[10px] text-white font-bold">${Math.round(t)}°</span>
+                            <div class="w-full bg-black/30 rounded-t-md relative flex items-end justify-center" style="height: 50px;">
+                                <div class="w-full rounded-t-sm transition-all duration-700 shadow-[0_0_10px_rgba(34,211,238,0.5)]" style="height: ${heightPct}%; background: linear-gradient(180deg, #67e8f9 0%, #0891b2 100%);"></div>
+                            </div>
+                            <span class="text-[8px] text-cyan-200">${days[i]}</span>
+                        </div>
+                    `;
+                });
+
+            } catch (error) {
+                console.error("Weather fetch failed:", error);
+                document.getElementById('detail-weather-desc').innerText = "โหลดข้อมูลล้มเหลว";
+            }
+        }
+
+        function toggleCitySettings() {
+            const el = document.getElementById('weather-settings');
+            if (el.classList.contains('hidden')) {
+                document.getElementById('city-select').value = settings.city;
+                el.classList.remove('hidden');
+                el.classList.add('fade-in');
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        function saveCity() {
+            settings.city = document.getElementById('city-select').value;
+            localStorage.setItem('streamdeck_settings_v3', JSON.stringify(settings));
+            toggleCitySettings();
+            fetchWeather();
+        }
+
+        // --- 6. Logic: CPU/RAM Mock ---
+        function updateSystemMock() {
+            document.querySelectorAll('.cpu-text').forEach(el => {
+                el.innerText = Math.floor(Math.random() * (60 - 10 + 1) + 10) + '%';
+            });
+            document.querySelectorAll('.ram-text').forEach(el => {
+                const used = (Math.random() * (12 - 4) + 4).toFixed(1);
+                el.innerText = used + 'GB';
+            });
+        }
+        setInterval(updateSystemMock, 2500);
+
+        // --- 7. Edit Modal ---
+        const editModal = document.getElementById('edit-modal');
+        const typeSelect = document.getElementById('edit-type');
+        
+        typeSelect.addEventListener('change', (e) => {
+            const type = e.target.value;
+            document.getElementById('field-label').style.display = (type === 'link') ? 'block' : 'none';
+            document.getElementById('field-url').style.display = (type === 'link') ? 'block' : 'none';
+            document.getElementById('field-icon').style.display = (type === 'link') ? 'block' : 'none';
+            document.getElementById('field-color').style.display = (type === 'link') ? 'block' : 'none';
+        });
+
+        function openEditModal(index) {
+            const key = sections[currentSectionIndex][index];
+            document.getElementById('edit-index').value = index;
+            document.getElementById('edit-type').value = key.type;
+            document.getElementById('edit-label').value = key.label || '';
+            document.getElementById('edit-url').value = key.url || '';
+            document.getElementById('edit-icon').value = key.icon || '';
+            document.getElementById('edit-color').value = key.color || '#ffffff';
+            
+            typeSelect.dispatchEvent(new Event('change'));
+            editModal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            editModal.style.display = 'none';
+        }
+
+        document.getElementById('edit-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const index = document.getElementById('edit-index').value;
+            const type = document.getElementById('edit-type').value;
+            
+            sections[currentSectionIndex][index] = {
+                type: type,
+                label: type === 'link' ? document.getElementById('edit-label').value : (type.startsWith('widget_') ? type.split('_')[1].toUpperCase() : ''),
+                url: type === 'link' ? document.getElementById('edit-url').value : '',
+                icon: type === 'link' ? document.getElementById('edit-icon').value : '',
+                color: type === 'link' ? document.getElementById('edit-color').value : '#ffffff'
+            };
+
+            localStorage.setItem('streamdeck_v3_arctic', JSON.stringify(sections));
+            renderDeck();
+            closeModal();
+        });
+
+        // Start App
+        switchSection(0);
+        updateSystemMock();
+
+    </script>
+</body>
+</html>
